@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>점심식사 초대장</title>
+<meta name="claude:search" content="빨간 봉투에 금빛 가루가 흩날리는 점심식사 초대장 페이지. 봉투를 누르면 편지가 펼쳐지고 초대 문구가 한 글자씩 나타나며, 거절 버튼은 마우스를 피해 도망간다. 수락하면 이름을 적고 햄버거 가게의 4인용 원형 테이블에 등록 순서대로 귀여운 캐릭터로 앉는다. 등록한 사람들은 다른 참석자 화면에도 함께 보인다.">
+<meta name="theme-color" content="#8e0f1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="점심 초대장">
+<meta property="og:title" content="당신을 점심식사에 초대합니다">
+<meta property="og:description" content="봉투를 열고 자리를 잡아주세요.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 다정하고 장난스러운 초대, 격식 있는 첫인상
+   IDEA: 실링 왁스로 봉한 빨간 봉투 → 손편지 → 햄버거 가게 테이블
+   PICTURE: 금가루 날리는 봉투, 다음엔 4인 원형 테이블 일러스트
+   COLOUR and TYPE: 와인 레드 바탕, 금색 포인트, 아이보리 편지 / Gowun Batang + Jua
+   LAYOUT: 한 화면 한 오브젝트, 가운데 정렬, 단계별 전환 */
+:root{color-scheme:light dark;--bg:light-dark(#8e0f1c,#4a060d);--bg2:light-dark(#6e0a15,#2c0307);--gold:#e8c26a;--gold2:#b8862b;--paper:#fffaf0;--ink:#2a1a14;--red:#c8102e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 20%,var(--bg),var(--bg2));color:#fff;font:16px/1.55 "Gowun Batang",serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit}
+.stage{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#glitter{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.envwrap{text-align:center}
+.env{position:relative;width:min(380px,84vw);aspect-ratio:3/2;margin:0 auto;perspective:1200px;cursor:pointer;border:0;padding:0;background:none;display:block;border-radius:12px}
+.env:focus-visible{outline:3px solid var(--gold);outline-offset:6px}
+.env>div{position:absolute;border-radius:12px}
+.e-back{inset:0;background:#a20d1d;box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.e-paper{left:7%;right:7%;top:8%;bottom:10%;background:var(--paper);border-radius:6px!important;z-index:2;transition:transform .9s cubic-bezier(.2,.8,.2,1) .55s;display:grid;place-items:center;color:var(--ink);font-size:14px}
+.e-front{inset:0;z-index:3;background:linear-gradient(160deg,#d81f30,#a00c1b);clip-path:polygon(0 0,50% 58%,100% 0,100% 100%,0 100%)}
+.e-front::after,.e-flap::after{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,215,120,.9) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(255,230,160,.7) 0 .8px,transparent 1.3px);background-size:23px 19px,13px 17px;background-position:0 0,7px 9px;mix-blend-mode:screen;opacity:.75}
+.e-flap{left:0;right:0;top:0;height:62%;z-index:4;background:linear-gradient(#c8162a,#b0101f);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .6s ease,z-index 0s .3s}
+.e-seal{left:50%;top:62%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%!important;z-index:5;background:radial-gradient(circle at 35% 30%,#ffe59a,var(--gold) 45%,var(--gold2));box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 0 0 4px rgba(255,255,255,.25);display:grid;place-items:center;color:#7a4e10;font:20px "Jua";transition:opacity .3s,transform .3s}
+.env.open .e-flap{transform:rotateX(180deg);z-index:1}
+.env.open .e-seal{opacity:0;transform:scale(.6)}
+.env.open .e-paper{transform:translateY(-58%)}
+.hint{margin-top:28px;color:var(--gold);font-size:17px;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.env:not(.open){animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+</style>
+<canvas id="glitter" aria-hidden="true"></canvas>
+
+<section class="stage" id="s-env">
+  <div class="envwrap">
+    <button class="env" id="env" aria-label="초대장 봉투 열기">
+      <div class="e-back"></div>
+      <div class="e-paper">초대장</div>
+      <div class="e-front"></div>
+      <div class="e-flap"></div>
+      <div class="e-seal">초</div>
+    </button>
+    <p class="hint" id="hint">봉투를 눌러 열어보세요</p>
+  </div>
+</section>
+
+<style>
+.card{position:relative;width:min(540px,94vw);min-height:400px;background:var(--paper);color:var(--ink);border-radius:10px;padding:56px 36px 40px;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.4);animation:unfold .7s cubic-bezier(.2,.8,.2,1) both;overflow:hidden}
+.card::before{content:"";position:absolute;inset:12px;border:1.5px solid var(--gold2);outline:1px solid var(--gold);outline-offset:4px;border-radius:6px;pointer-events:none}
+@keyframes unfold{from{transform:scaleY(.2) translateY(40px);opacity:0}}
+.orn{width:120px;height:20px;margin:0 auto 22px;display:block}
+.msg{font-size:clamp(24px,5.6vw,34px);line-height:1.35;font-weight:700;min-height:2.8em;margin:0 0 30px;text-wrap:balance;color:#7a0c18}
+.caret{display:inline-block;width:2px;height:1em;background:#7a0c18;vertical-align:-.12em;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;opacity:0;transform:translateY(10px);transition:.5s}
+.btns.on{opacity:1;transform:none}
+.btn{min-height:48px;padding:0 30px;border-radius:999px;border:0;cursor:pointer;font-size:17px;font-weight:700}
+.btn:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+.yes{background:var(--red);color:#fff;box-shadow:0 6px 16px rgba(200,16,46,.35)}
+.yes:hover{background:#a50d26}
+.no{background:#fff;color:#7a0c18;border:1.5px solid #c9a7a7;transition:left .25s ease,top .25s ease}
+.no.run{position:absolute;z-index:3}
+.sub{font-size:15px;color:#6b5a50;margin:0 0 18px}
+.field{display:flex;flex-direction:column;gap:12px;max-width:320px;margin:0 auto}
+.field input{height:52px;border-radius:10px;border:1.5px solid #d9c5b5;background:#fff;color:var(--ink);padding:0 16px;font-size:18px;text-align:center}
+.field input:focus{outline:3px solid var(--gold);border-color:var(--gold2)}
+.err{color:#b00020;font-size:14px;min-height:1.4em;margin:6px 0 0}
+</style>
+<section class="stage hide" id="s-letter">
+  <div class="card" id="card">
+    <svg class="orn" viewBox="0 0 120 20" aria-hidden="true"><path d="M2 10H44M76 10H118" stroke="#b8862b" stroke-width="1.2"/><path d="M60 2l4 8-4 8-4-8z" fill="#e8c26a"/><circle cx="50" cy="10" r="2" fill="#b8862b"/><circle cx="70" cy="10" r="2" fill="#b8862b"/></svg>
+
+    <div id="v-invite">
+      <h1 class="msg" id="msg" aria-live="polite"><span id="typed"></span><span class="caret"></span></h1>
+      <div class="btns" id="btns">
+        <button class="btn yes" id="yes">수락할게요</button>
+        <button class="btn no" id="no">거절할래요</button>
+      </div>
+    </div>
+
+    <div id="v-decline" class="hide">
+      <h1 class="msg" style="min-height:0">아쉽네요.</h1>
+      <p class="sub">마음이 바뀌면 언제든 다시 눌러주세요.</p>
+      <button class="btn yes" id="retry">다시 생각해볼게요</button>
+    </div>
+
+    <form id="v-form" class="hide" autocomplete="off">
+      <h1 class="msg" style="min-height:0;margin-bottom:10px">반가워요!</h1>
+      <p class="sub">테이블 이름표에 적을 본인 이름을 알려주세요.<br>먼저 등록한 순서대로 자리가 정해져요.</p>
+      <div class="field">
+        <label for="name" class="sub" style="margin:0">참석자 이름</label>
+        <input id="name" maxlength="10" placeholder="이름" required>
+        <button class="btn yes" id="go" type="submit">자리 잡기</button>
+      </div>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+  </div>
+</section>
+
+<style>
+.shop{width:min(900px,96vw);text-align:center}
+.shop h2{font:clamp(26px,5vw,38px)/1.1 "Jua";margin:0 0 6px;color:#fff}
+.shop .lead{color:var(--gold);margin:0 0 18px}
+.scene{background:#fffdf8;border-radius:16px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.4);border:6px solid var(--gold)}
+.scene svg{display:block;width:100%;height:auto}
+.seats{list-style:none;padding:0;margin:18px auto 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:760px}
+.seats li{background:rgba(255,255,255,.1);border:1px solid rgba(232,194,106,.5);border-radius:12px;padding:10px 8px;font-family:"Jua";font-size:16px}
+.seats li b{display:block;color:var(--gold);font-weight:400;font-size:13px}
+.seats li.empty{opacity:.55}
+.seats li.mine{background:rgba(232,194,106,.25)}
+.status{min-height:1.5em;margin:14px 0 0;color:#ffe9c2;font-size:15px}
+.reset{margin-top:12px;background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;min-height:40px;padding:0 18px;cursor:pointer;font-size:14px}
+.demo{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);margin:0;background:#ffd23f;color:#5a0a12;font:14px "Jua";padding:6px 14px;border-radius:999px;z-index:9;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.seats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="stage hide" id="s-table">
+  <div class="shop">
+    <h2>버거 하우스 점심 테이블</h2>
+    <p class="lead" id="lead">등록한 순서대로 자리에 앉아요</p>
+    <div class="scene"><svg id="scene" viewBox="0 0 800 500" role="img" aria-label="햄버거 가게 원형 테이블에 앉은 참석자들"></svg></div>
+    <ul class="seats" id="list"></ul>
+    <p class="status" id="status" aria-live="polite"></p>
+    <button class="reset hide" id="reset">자리 모두 비우기</button>
+  </div>
+</section>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const show=id=>{for(const s of ['s-env','s-letter','s-table'])$('#'+s).classList.toggle('hide',s!==id)};
+
+/* ---------- 금가루 ---------- */
+const cv=$('#glitter'),cx=cv.getContext('2d');let parts=[],glitterOn=true;
+function fit(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+fit();addEventListener('resize',fit);
+const spawn=(burst)=>{const w=innerWidth;parts.push({x:burst?w/2+(Math.random()-.5)*260:Math.random()*w,y:burst?innerHeight/2-40:-10,vx:burst?(Math.random()-.5)*5:(Math.random()-.5)*.4,vy:burst?-Math.random()*5-1:Math.random()*1+.5,r:Math.random()*2.2+.6,t:Math.random()*6,life:0})};
+function tick(){cx.clearRect(0,0,innerWidth,innerHeight);if(glitterOn&&parts.length<160&&Math.random()<.7)spawn(false);
+  parts=parts.filter(p=>p.y<innerHeight+20&&p.life<900);
+  for(const p of parts){p.life++;p.t+=.12;p.vy+=.02;p.vx*=.99;p.x+=p.vx+Math.sin(p.t)*.3;p.y+=Math.min(p.vy,2.2);
+    const a=.55+.45*Math.sin(p.t*1.7);cx.fillStyle=`rgba(${232+Math.random()*20|0},${190+Math.random()*30|0},90,${a})`;
+    cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();
+    if(p.r>2){cx.fillStyle=`rgba(255,240,190,${a})`;cx.fillRect(p.x-p.r*2,p.y-.4,p.r*4,.8);cx.fillRect(p.x-.4,p.y-p.r*2,.8,p.r*4)}}
+  requestAnimationFrame(tick)}
+if(reduce){for(let i=0;i<80;i++){spawn(false);parts[i].y=Math.random()*innerHeight}cx.fillStyle='rgba(232,194,106,.8)';for(const p of parts){cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()}}else tick();
+
+/* ---------- 봉투 → 편지 ---------- */
+const env=$('#env');let opened=false;
+env.addEventListener('click',()=>{if(opened)return;opened=true;env.classList.add('open');$('#hint').style.visibility='hidden';
+  for(let i=0;i<70;i++)spawn(true);
+  setTimeout(()=>{show('s-letter');typeMsg()},reduce?200:1700)});
+
+const text='당신을 점심식사에 초대합니다.';
+function typeMsg(){const el=$('#typed');el.textContent='';let i=0;
+  const step=()=>{el.textContent=text.slice(0,++i);if(i<text.length)setTimeout(step,reduce?0:120);else setTimeout(()=>$('#btns').classList.add('on'),300)};
+  setTimeout(step,400)}
+
+/* ---------- 도망가는 거절 버튼 ---------- */
+const card=$('#card'),no=$('#no'),yes=$('#yes');
+function dodge(px,py){const cr=card.getBoundingClientRect(),yr=yes.getBoundingClientRect();
+  const bw=no.offsetWidth,bh=no.offsetHeight,pad=22;
+  if(!no.classList.contains('run')){const r=no.getBoundingClientRect();no.classList.add('run');no.style.left=(r.left-cr.left)+'px';no.style.top=(r.top-cr.top)+'px';no.offsetWidth}
+  let best=null;
+  for(let k=0;k<30;k++){const x=pad+Math.random()*(cr.width-bw-pad*2),y=pad+Math.random()*(cr.height-bh-pad*2);
+    const ax=yr.left-cr.left,ay=yr.top-cr.top,hitYes=x<ax+yr.width+10&&x+bw>ax-10&&y<ay+yr.height+10&&y+bh>ay-10;
+    const d=px==null?999:Math.hypot(x+bw/2-(px-cr.left),y+bh/2-(py-cr.top));
+    if(!hitYes&&d>110){best=[x,y];break}if(!hitYes&&!best)best=[x,y]}
+  if(best){no.style.left=best[0]+'px';no.style.top=best[1]+'px'}}
+no.addEventListener('pointerenter',e=>dodge(e.clientX,e.clientY));
+no.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){e.preventDefault();dodge(e.clientX,e.clientY)}});
+card.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=no.getBoundingClientRect();
+  if(Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))<70)dodge(e.clientX,e.clientY)});
+no.addEventListener('click',()=>{$('#v-invite').classList.add('hide');$('#v-decline').classList.remove('hide')});
+$('#retry').addEventListener('click',()=>{$('#v-decline').classList.add('hide');$('#v-invite').classList.remove('hide')});
+
+/* ---------- 저장소: Supabase (설정 없으면 데모 모드) ---------- */
+const CFG=window.INVITE_CONFIG||{};
+const live=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase);
+let sb=null,seats={},mySeat=0,me=null;
+const LS='lunch-invite-me',DEMO='lunch-invite-demo';
+try{me=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
+const saveMe=v=>{me=v;try{localStorage.setItem(LS,JSON.stringify(v))}catch(e){}};
+function apply(rows){const next={};for(const r of rows||[]){const n=+r.seat;if(n>=1&&n<=4&&typeof r.name==='string')next[n]={name:r.name.slice(0,10)}}
+  seats=next;mySeat=me&&seats[me.seat]&&seats[me.seat].name===me.name?me.seat:0;render()}
+function setStatus(t){$('#status').textContent=t}
+
+let load;
+if(live){
+  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
+  load=async()=>{const {data,error}=await sb.from('seats').select('seat,name').order('seat');
+    if(error)setStatus('자리 정보를 불러오지 못했어요. 잠시 후 새로고침해 주세요.');else apply(data)};
+  setTimeout(load,0);
+  sb.channel('seats-live').on('postgres_changes',{event:'*',schema:'public',table:'seats'},()=>load()).subscribe();
+  setInterval(()=>{if(!document.hidden)load()},20000);
+  addEventListener('focus',()=>load());
+}else{
+  const read=()=>{try{return JSON.parse(localStorage.getItem(DEMO)||'[]')}catch(e){return []}};
+  load=async()=>apply(read());
+  window.__demoWrite=rows=>{try{localStorage.setItem(DEMO,JSON.stringify(rows))}catch(e){}apply(rows)};
+  window.__demoRead=read;
+  addEventListener('storage',e=>{if(e.key===DEMO)load()});
+  setTimeout(load,0);
+  $('#reset').textContent='자리 모두 비우기 (데모 모드)';$('#reset').classList.remove('hide');
+  const tag=document.createElement('p');tag.className='demo';tag.textContent=CFG.supabaseUrl?'서버 연결 라이브러리를 불러오지 못했어요. 새로고침해 주세요':'데모 모드: config.js에 Supabase 정보를 넣으면 모두와 공유돼요';document.body.appendChild(tag);
+}
+
+async function claim(name){
+  const before=Object.keys(seats).find(k=>seats[k].name===name);
+  if(live){
+    const {data,error}=await sb.rpc('claim_seat',{p_name:name});
+    if(error)throw new Error('등록에 실패했어요. 잠시 후 다시 시도해 주세요.');
+    const seat=+data||0;if(seat){saveMe({seat,name});seats[seat]={name}}load();
+    return {seat,already:!!before&&+before===seat}}
+  const rows=window.__demoRead();const ex=rows.find(r=>r.name===name);
+  if(ex){saveMe({seat:ex.seat,name});return {seat:ex.seat,already:true}}
+  for(let i=1;i<=4;i++)if(!rows.some(r=>r.seat===i)){rows.push({seat:i,name});window.__demoWrite(rows);saveMe({seat:i,name});return {seat:i}}
+  return {seat:0}}
+
+yes.addEventListener('click',()=>{$('#v-invite').classList.add('hide');$('#v-form').classList.remove('hide');
+  if(mySeat){glitterOn=false;render();show('s-table');setStatus(`${mySeat}번 자리에서 기다리고 있어요.`);return}
+  if(me&&me.name)$('#name').value=me.name;
+  setTimeout(()=>$('#name').focus(),50)});
+
+$('#v-form').addEventListener('submit',async e=>{e.preventDefault();const name=$('#name').value.trim().replace(/\s+/g,' ');
+  const err=$('#err');err.textContent='';if(!name){err.textContent='이름을 적어 주세요.';return}
+  const go=$('#go');go.disabled=true;go.textContent='자리 찾는 중…';
+  try{const r=await claim(name);mySeat=r.seat;glitterOn=false;render();show('s-table');
+    setStatus(r.seat===0?'아쉽게도 네 자리가 모두 찼어요.':r.already?`이미 ${r.seat}번 자리에 앉아 계세요.`:`${r.seat}번 자리에 앉았어요. 맛있게 드세요!`)}
+  catch(x){err.textContent=x.message}
+  finally{go.disabled=false;go.textContent='자리 잡기'}});
+
+$('#reset').addEventListener('click',()=>{if(live)return;window.__demoWrite([]);saveMe(null);mySeat=0;render();setStatus('자리를 모두 비웠어요.')});
+
+/* ---------- 햄버거 가게 장면 ---------- */
+const POS={1:[185,338],2:[318,292],3:[482,292],4:[615,338]};
+const COL=[null,['#ffd23f','#e6b400'],['#8fd3ff','#5aaee0'],['#ffb3cc','#ec86a8'],['#b8e986','#8cc95a']];
+const KIND=[null,'chick','bear','bunny','cat'];
+const ears=(k,c)=>k==='bear'?`<circle cx="-24" cy="-124" r="11" fill="${c}"/><circle cx="24" cy="-124" r="11" fill="${c}"/><circle cx="-24" cy="-124" r="5" fill="#fff" opacity=".5"/><circle cx="24" cy="-124" r="5" fill="#fff" opacity=".5"/>`
+ :k==='bunny'?`<ellipse cx="-13" cy="-140" rx="8" ry="22" fill="${c}"/><ellipse cx="13" cy="-140" rx="8" ry="22" fill="${c}"/><ellipse cx="-13" cy="-138" rx="3.5" ry="14" fill="#fff" opacity=".55"/><ellipse cx="13" cy="-138" rx="3.5" ry="14" fill="#fff" opacity=".55"/>`
+ :k==='cat'?`<path d="M-31 -112L-24 -140L-6 -126Z M31 -112L24 -140L6 -126Z" fill="${c}"/>`
+ :`<path d="M0 -129q-4 -12 4 -16q-2 8 4 10q-5 1 -8 6z" fill="${c}"/>`;
+function critter(n,name,mine){const [c,d]=COL[n],k=KIND[n],shown=name.length>6?name.slice(0,6)+'…':name;
+  const mouth=k==='chick'?`<path d="M-7 -88L0 -82L7 -88Z" fill="#ff9f1c"/>`:`<path d="M-6 -88q6 6 12 0" stroke="#3a2a22" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  return `<g class="crit">${ears(k,c)}
+    <rect x="-36" y="-72" width="72" height="84" rx="32" fill="${c}"/>
+    <circle cy="-97" r="35" fill="${c}"/>
+    <ellipse cx="-10" cy="-112" rx="12" ry="6" fill="#fff" opacity=".35"/>
+    <circle cx="-12" cy="-99" r="4.6" fill="#2b2b2b"/><circle cx="12" cy="-99" r="4.6" fill="#2b2b2b"/>
+    <circle cx="-10.5" cy="-100.5" r="1.5" fill="#fff"/><circle cx="13.5" cy="-100.5" r="1.5" fill="#fff"/>
+    <ellipse cx="-23" cy="-86" rx="6.5" ry="4" fill="#ff7f9c" opacity=".6"/><ellipse cx="23" cy="-86" rx="6.5" ry="4" fill="#ff7f9c" opacity=".6"/>
+    ${mouth}
+    <rect x="-34" y="-58" width="68" height="24" rx="7" fill="#fff" stroke="#c8102e" stroke-width="2"/>
+    <circle cx="-26" cy="-46" r="2.5" fill="#c8102e"/>
+    <text x="3" y="-41" text-anchor="middle" font-family="Jua" font-size="14" fill="#2a1a14">${esc(shown)}</text>
+    <ellipse cx="-34" cy="-6" rx="11" ry="8" fill="${d}"/><ellipse cx="34" cy="-6" rx="11" ry="8" fill="${d}"/>
+    ${mine?`<g transform="translate(0,-168)"><rect x="-22" y="-16" width="44" height="26" rx="13" fill="#ffd23f" stroke="#c8102e" stroke-width="2"/><path d="M-5 9L0 17L5 9Z" fill="#ffd23f" stroke="#c8102e" stroke-width="2" stroke-linejoin="round"/><path d="M-6 9.5H6" stroke="#ffd23f" stroke-width="3"/><text y="3" text-anchor="middle" font-family="Jua" font-size="15" fill="#7a0c18">나!</text></g>`:''}</g>`}
+function chair(n,empty){return `<rect x="-40" y="-128" width="80" height="128" rx="34" fill="#c8102e" stroke="#8e0b20" stroke-width="3"/>
+  <rect x="-28" y="-116" width="56" height="100" rx="24" fill="#e0263f" opacity=".7"/>
+  <rect x="-44" y="-2" width="88" height="16" rx="7" fill="#8e0b20"/>
+  <rect x="-36" y="14" width="7" height="40" fill="#5b0714"/><rect x="29" y="14" width="7" height="40" fill="#5b0714"/>
+  ${empty?`<text y="-62" text-anchor="middle" font-family="Jua" font-size="15" fill="#fff">빈 자리</text><text y="-40" text-anchor="middle" font-family="Jua" font-size="22" fill="#ffd23f">${n}</text>`:''}`}
+const burger=`<g><ellipse cy="6" rx="22" ry="5" fill="#000" opacity=".15"/><path d="M-20 0h40q0 6 -6 7h-28q-6 -1 -6 -7z" fill="#e2a35b"/><rect x="-21" y="-6" width="42" height="7" rx="3.5" fill="#6b3a1e"/><path d="M-22 -7h44l-6 5l-6 -4l-6 4l-6 -4l-6 4l-6 -4l-6 4z" fill="#ffc72c"/><path d="M-21 -9q10 4 21 0q11 4 21 0v2h-42z" fill="#59b24a"/><path d="M-21 -10q0 -17 21 -17t21 17z" fill="#f0a94e"/><g fill="#fff6dc"><ellipse cx="-8" cy="-19" rx="1.6" ry="1"/><ellipse cx="3" cy="-22" rx="1.6" ry="1"/><ellipse cx="10" cy="-16" rx="1.6" ry="1"/><ellipse cx="-2" cy="-15" rx="1.6" ry="1"/></g></g>`;
+const BURG={1:[262,352],2:[345,328],3:[455,328],4:[538,352]};
+
+function render(){
+  let back='',front='';
+  for(const n of [2,3,1,4]){const [x,y]=POS[n],s=seats[n];
+    back+=`<g transform="translate(${x},${y})">${chair(n,!s)}${s?critter(n,s.name,n===mySeat):''}</g>`;
+    if(s){const [bx,by]=BURG[n];front+=`<g transform="translate(${bx},${by})">${burger}</g>`}}
+  $('#scene').innerHTML=`<defs>
+    <pattern id="tile" width="44" height="22" patternUnits="userSpaceOnUse"><rect width="44" height="22" fill="#fffdf8"/><path d="M0 .5H44M0 11.5H44M.5 0V11M22.5 11V22" stroke="#e9e1d6" stroke-width="1"/></pattern>
+    <pattern id="chk" width="56" height="56" patternUnits="userSpaceOnUse"><rect width="56" height="56" fill="#f3efe7"/><rect width="28" height="28" fill="#2d2d2d"/><rect x="28" y="28" width="28" height="28" fill="#2d2d2d"/></pattern>
+    <radialGradient id="glow" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".7"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9965a"/><stop offset="1" stop-color="#b8743c"/></linearGradient></defs>
+  <rect width="800" height="330" fill="url(#tile)"/>
+  <rect y="246" width="800" height="84" fill="#c8102e"/><rect y="240" width="800" height="9" fill="#ffc72c"/>
+  <rect y="330" width="800" height="170" fill="url(#chk)"/><rect y="330" width="800" height="170" fill="#000" opacity=".06"/>
+  <g transform="translate(40,44)"><rect width="200" height="84" rx="16" fill="#3a0a12"/><rect x="6" y="6" width="188" height="72" rx="12" fill="none" stroke="#ff5d73" stroke-width="2" opacity=".7"/>
+    <text x="100" y="56" text-anchor="middle" font-family="Jua" font-size="40" fill="#ffd23f" style="filter:drop-shadow(0 0 6px #ffb703)">BURGER</text></g>
+  <g transform="translate(300,26)"><rect width="200" height="128" rx="10" fill="#22302a" stroke="#8b5a2b" stroke-width="6"/>
+    <text x="100" y="32" text-anchor="middle" font-family="Jua" font-size="19" fill="#fff">오늘의 메뉴</text>
+    <g font-family="Jua" font-size="14" fill="#e8e2c8"><text x="22" y="62">치즈버거</text><text x="22" y="86">감자튀김</text><text x="22" y="110">밀크셰이크</text></g>
+    <g stroke="#e8e2c8" stroke-dasharray="2 4" opacity=".6"><path d="M98 58H178M98 82H178M108 106H178"/></g></g>
+  <g transform="translate(570,36)"><rect width="190" height="150" rx="8" fill="#9ad7ff" stroke="#fff" stroke-width="10"/><path d="M95 0V150M0 75H190" stroke="#fff" stroke-width="6"/>
+    <g fill="#fff"><circle cx="40" cy="40" r="14"/><circle cx="58" cy="36" r="18"/><circle cx="78" cy="42" r="12"/></g><circle cx="150" cy="38" r="16" fill="#ffe27a"/>
+    <path d="M-6 -6H196V22Q170 34 145 22Q120 34 95 22Q70 34 45 22Q20 34 -6 22Z" fill="#c8102e"/><path d="M45 -6V22M95 -6V22M145 -6V22" stroke="#fff" stroke-width="10" opacity=".9"/></g>
+  <path d="M400 0V98" stroke="#2d2d2d" stroke-width="3"/><path d="M372 120Q400 84 428 120Z" fill="#c8102e"/><ellipse cx="400" cy="120" rx="28" ry="5" fill="#ffe9a8"/>
+  <path d="M374 122L230 340H570L426 122Z" fill="url(#glow)"/>
+  <ellipse cx="400" cy="474" rx="160" ry="18" fill="#000" opacity=".22"/>
+  ${back}
+  <rect x="388" y="372" width="24" height="96" fill="#5b3418"/><ellipse cx="400" cy="468" rx="62" ry="11" fill="#4a2a12"/>
+  <ellipse cx="400" cy="366" rx="178" ry="56" fill="#7c4a22"/><ellipse cx="400" cy="356" rx="178" ry="54" fill="url(#wood)"/>
+  <ellipse cx="400" cy="352" rx="150" ry="42" fill="none" stroke="#f0b47a" stroke-width="2" opacity=".5"/>
+  <g transform="translate(400,344)"><path d="M-14 -2L-10 14H10L14 -2Z" fill="#c8102e"/><g stroke-width="3.5" stroke-linecap="round" stroke="#ffc72c"><path d="M-8 -2L-11 -18M-3 -2L-3 -22M3 -2L5 -20M8 -2L12 -16"/></g><path d="M-14 -2H14" stroke="#fff" stroke-width="2"/></g>
+  <g transform="translate(436,340)"><rect x="-5" y="-14" width="10" height="20" rx="3" fill="#d62828"/><rect x="-2" y="-20" width="4" height="7" fill="#fff"/></g>
+  ${front}`;
+  const n=Object.keys(seats).length;
+  $('#list').innerHTML=[1,2,3,4].map(i=>{const s=seats[i];return `<li class="${s?'':'empty'} ${i===mySeat?'mine':''}"><b>${i}번 자리</b>${s?esc(s.name):'아직 비어 있어요'}</li>`}).join('');
+  $('#lead').textContent=n>=4?'네 명 모두 모였어요. 이제 먹기만 하면 돼요!':`${n}명 도착 · ${4-n}자리 남았어요`;
+}
+render();
+}
+</script>
+</body>
+</html>
